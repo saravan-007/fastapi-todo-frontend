@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Todo App</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        background: #f4f4f4;
+        padding: 20px;
+      }
+      h1 {
+        text-align: center;
+      }
+      .container {
+        width: 400px;
+        margin: auto;
+        background: #fff;
+        padding: 20px;
+        border-radius: 8px;
+        box-shadow: 0 0 10px #ccc;
+      }
+      input,
+      button {
+        width: 100%;
+        padding: 10px;
+        border-radius: 4px;
+        border: 1px solid #ccc;
+        font-size: 16px;
+      }
+      #title {
+        margin-bottom: 10px;
+      }
+      button {
+        background-color: #4caf50;
+        color: white;
+        cursor: pointer;
+      }
+      button:hover {
+        background-color: #45a049;
+      }
+      .todo {
+        background: #eee;
+        padding: 10px;
+        border-radius: 5px;
+        margin-top: 10px;
+      }
+      .actions {
+        margin-top: 8px;
+        display: flex;
+        gap: 10px;
+      }
+      .small-btn {
+        flex: 1;
+        padding: 8px;
+        font-size: 14px;
+      }
+      .edit-btn {
+        background: orange;
+      }
+      .delete-btn {
+        background: red;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>Todo App</h1>
+
+      <input type="text" id="title" placeholder="Enter todo title" />
+      <button onclick="addTodo()">Add Todo</button>
+
+      <h2>All Todos</h2>
+      <div id="todos"></div>
+    </div>
+
+    <script>
+      const API = "https://fastapi-todo-server-2ruk.onrender.com/todos";
+
+      // Load all todos
+      async function loadTodos() {
+        let res = await fetch(API);
+        let data = await res.json();
+
+        document.getElementById("todos").innerHTML = "";
+
+        data.forEach((todo) => {
+          let div = document.createElement("div");
+          div.className = "todo";
+
+          div.innerHTML = `
+            <span id="text-${todo.id}">${todo.title}</span>
+
+            <input type="text" id="edit-${todo.id}" value="${todo.title}"
+              style="display:none; width: 98%; margin-top:8px;" />
+
+            <div class="actions">
+              <button class="small-btn edit-btn" onclick="startEdit(${todo.id})">Edit</button>
+              <button class="small-btn delete-btn" onclick="deleteTodo(${todo.id})">Delete</button>
+            </div>
+
+            <button class="small-btn" id="save-${todo.id}"
+              style="display:none; background:blue; margin-top:8px;"
+              onclick="saveUpdate(${todo.id})">Save</button>
+
+            <button class="small-btn" id="cancel-${todo.id}"
+              style="display:none; background:gray; margin-top:8px;"
+              onclick="cancelEdit(${todo.id})">Cancel</button>
+          `;
+
+          document.getElementById("todos").appendChild(div);
+        });
+      }
+
+      // Add a new todo
+      async function addTodo() {
+        const title = document.getElementById("title").value.trim();
+        if (!title) return alert("Enter a title");
+
+        await fetch(API, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ title }),
+        });
+
+        document.getElementById("title").value = "";
+        loadTodos();
+      }
+
+      // Start editing
+      function startEdit(id) {
+        document.getElementById(`text-${id}`).style.display = "none";
+        document.getElementById(`edit-${id}`).style.display = "block";
+        document.getElementById(`save-${id}`).style.display = "block";
+        document.getElementById(`cancel-${id}`).style.display = "block";
+      }
+
+      // Cancel editing
+      function cancelEdit(id) {
+        document.getElementById(`text-${id}`).style.display = "block";
+        document.getElementById(`edit-${id}`).style.display = "none";
+        document.getElementById(`save-${id}`).style.display = "none";
+        document.getElementById(`cancel-${id}`).style.display = "none";
+      }
+
+      // Save updated todo
+      async function saveUpdate(id) {
+        const newText = document.getElementById(`edit-${id}`).value.trim();
+        if (!newText) return alert("Enter a value");
+
+        await fetch(`${API}/${id}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ title: newText }),
+        });
+
+        loadTodos();
+      }
+
+      // Delete a todo
+      async function deleteTodo(id) {
+        await fetch(`${API}/${id}`, { method: "DELETE" });
+        loadTodos();
+      }
+
+      loadTodos();
+    </script>
+  </body>
+</html>
